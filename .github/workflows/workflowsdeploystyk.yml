@@ -43,6 +43,7 @@ jobs:
       - name: Install dependencies and build web app
         run: |
           npm ci
+          npm run engine:build
           npm run web:build
           npm run web:verify
 
