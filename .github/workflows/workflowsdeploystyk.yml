@@ -3,8 +3,12 @@ name: Deploy StykAnimate Web to GitHub Pages
 on:
   push:
     branches: ["main"]
+    paths:
+      - "src/**"
+      - "crates/**"
+      - "package.json"
+      - "Cargo.toml"
   workflow_dispatch:
-
 permissions:
   contents: read
   pages: write
