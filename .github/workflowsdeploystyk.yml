@@ -1,3 +1,5 @@
+name: Deploy StykAnimate Web to GitHub Pages
+
 on:
   push:
     branches: ["main"]
