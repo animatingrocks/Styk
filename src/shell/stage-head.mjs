@@ -163,7 +163,7 @@ export function createStageHead({root, toasts = () => null, toolOptions = {}, op
    * Writes what the header shows (compare-first: an unchanged header writes
    * nothing). `view` is {mode ('animate' | 'draw' | 'rig'), size ("960 × 540"),
    * background ({css, label}), session ({done, name, icon}) or null, and the
-   * view toggles' states: handles, motionPaths, grid, vfx, staticHandles,
+   * view toggles' states: handles, motionPaths, grid, vfxPreviewMode, staticHandles,
    * highlight}.
    */
   function update(state) {
@@ -191,7 +191,8 @@ export function createStageHead({root, toasts = () => null, toolOptions = {}, op
     toggle(interfaceText("stageHead.handlesButton"), state.handles);
     toggle(interfaceText("stageHead.pathsButton"), state.motionPaths);
     toggle('#canvas-guides-button', state.grid);
-    toggle(interfaceText("stageHead.vfxPreview"), state.vfx);
+    const effects = end.querySelector(interfaceText("stageHead.vfxPreview"));
+    if (effects) setAttr(effects, 'data-preview-mode', state.vfxPreviewMode ?? 'always');
     toggle(interfaceText("stageHead.dataActionBuilderStaticHandles"), state.staticHandles);
     toggle(interfaceText("stageHead.dataActionBuilderHighlight"), state.highlight);
     toggle(interfaceText("stageHead.dataActionToggleIsolate"), state.isolate);

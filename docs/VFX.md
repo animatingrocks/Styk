@@ -1,5 +1,11 @@
 # Effects and connected figures
 
+The stage toolbar’s **Effects** menu controls preview visibility. **Always**
+(the default) shows active effects while editing, scrubbing, and playing.
+**Only during playback** hides effects at rest but still lets you adjust their
+handles. **Off** hides the preview and its handles. These choices do not change
+the project or its exports.
+
 Effect scratch surfaces share a 16,777,216-pixel budget and a maximum 4096-pixel edge (or the device limit). Preview raster resolution includes nested effect padding, so large halos cannot exceed that budget while the final artwork fits it. Regions that outgrow the GPU budget do not fail: they render through the software executor over lazily painted sources. During tiled export the filtered region each output pixel needs — the artwork's world rect intersected with the output, plus the effect halo — is tile-invariant, so it is filtered once and every tile composites its slice from a bounded per-context cache. Without a shared region, lazy tiles render with overlap for neighboring samples and a stable full-object origin for spatial filters, compositing only each tile's output core. Export parameters and authored effects are preserved; only a filtered region larger than the 128-megapixel software bound fails explicitly. GPU camera targets are checked before texture allocation.
 
 In the VFX inspector, choose **Whole figure** to apply one shared effect stack

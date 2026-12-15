@@ -255,10 +255,20 @@ try {
       assert.equal(await page.getAttribute(selector, 'aria-pressed'), String(!state), `${selector} after a click`);
       await page.click(selector);
     }
-    await page.click('#vfx-preview');
-    assert.equal(await page.getAttribute('#vfx-preview', 'aria-pressed'), 'false');
-    await page.click('#vfx-preview');
-    assert.equal(await page.getAttribute('#vfx-preview', 'aria-pressed'), 'true');
+    const effects = page.locator('#vfx-preview');
+    assert.equal(await effects.getAttribute('data-preview-mode'), 'always');
+    for (const [label, mode] of [['Only during playback', 'playback'], ['Off', 'off'], ['Always', 'always']]) {
+      await effects.click();
+      assert.equal(await effects.getAttribute('aria-expanded'), 'true');
+      const option = page.getByRole('menuitemradio', {name: label, exact: true});
+      assert.equal(await option.getAttribute('aria-checked'), 'false');
+      await option.click();
+      assert.equal(await effects.getAttribute('data-preview-mode'), mode);
+      assert.equal(await effects.getAttribute('aria-expanded'), 'false');
+    }
+    await effects.press('Enter');
+    assert.equal(await page.getByRole('menuitemradio', {name: 'Always', exact: true}).getAttribute('aria-checked'), 'true');
+    await page.keyboard.press('Escape');
     // Build: Static handles, Highlight part and the construction background (Isolate joint left the header in 4b12926d and the rail in 8200cf0f; it is a menu row now); Animate's Joints and Motion paths step aside.
     await page.evaluate(() => styk.editor.select(1, -1));
     await workspace('rig');

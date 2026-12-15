@@ -1,0 +1,210 @@
+--- a/src/locales/en.mjs	
++++ b/src/locales/en.mjs	
+@@ -1300,6 +1300,9 @@
+   "chrome.grid": "Grid",
+   "chrome.gridAndGuidesSettings": "Grid and guides settings",
+   "chrome.effectsPreview": "Effects preview",
++  "chrome.effectsPreviewAlways": "Always",
++  "chrome.effectsPreviewPlaybackOnly": "Only during playback",
++  "chrome.effectsPreviewOff": "Off",
+   "chrome.staticHandles": "Static handles",
+   "chrome.highlightPart": "Highlight part",
+   "chrome.constructionBackground": "Construction background",
+--- a/src/locales/en-features/chrome.mjs	
++++ b/src/locales/en-features/chrome.mjs	
+@@ -59,6 +59,9 @@
+   "chrome.grid": "Grid",
+   "chrome.gridAndGuidesSettings": "Grid and guides settings",
+   "chrome.effectsPreview": "Effects preview",
++  "chrome.effectsPreviewAlways": "Always",
++  "chrome.effectsPreviewPlaybackOnly": "Only during playback",
++  "chrome.effectsPreviewOff": "Off",
+   "chrome.staticHandles": "Static handles",
+   "chrome.highlightPart": "Highlight part",
+   "chrome.constructionBackground": "Construction background",
+--- a/index.html	
++++ b/index.html	
+@@ -182,7 +182,7 @@
+                 <button type="button" class="ui-button stage-toggle" data-variant="ghost" data-size="sm" id="handles-button" data-action="toggle-handles" data-workspaces="animate" aria-pressed="true" aria-label="Joints" data-tooltip="Joints" data-icon="joints" data-i18n-aria-label="chrome.joints" data-i18n-tooltip="chrome.joints"><span class="ui-label" data-i18n="chrome.joints">Joints</span></button>
+                 <button type="button" class="ui-button stage-toggle" data-variant="ghost" data-size="sm" id="paths-button" data-action="toggle-motion-paths" data-workspaces="animate" aria-pressed="false" aria-label="Motion paths" data-tooltip="Motion paths" data-icon="motion-path" data-i18n-aria-label="chrome.motionPaths" data-i18n-tooltip="chrome.motionPaths"><span class="ui-label" data-i18n="chrome.paths">Paths</span></button>
+                 <div class="ui-split" role="group" data-size="sm" aria-label="Grid and guides" data-i18n-aria-label="chrome.gridAndGuides"><button type="button" class="ui-button stage-toggle" data-variant="ghost" data-size="sm" id="canvas-guides-button" data-action="toggle-grid" aria-pressed="false" aria-label="Grid" data-tooltip="Grid" data-icon="grid" data-i18n-aria-label="chrome.grid" data-i18n-tooltip="chrome.grid"><span class="ui-label" data-i18n="chrome.grid">Grid</span></button><button type="button" class="ui-split-more" id="guides-options-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="canvas-guides-panel" aria-label="Grid and guides settings" data-tooltip="Grid and guides settings" data-icon="chevron-down" data-i18n-aria-label="chrome.gridAndGuidesSettings" data-i18n-tooltip="chrome.gridAndGuidesSettings"></button></div>
+-                <button type="button" class="ui-button stage-toggle" data-variant="ghost" data-size="sm" id="vfx-preview" data-workspaces="animate draw" aria-pressed="true" aria-label="Effects preview" data-tooltip="Effects preview" data-icon="fx" data-i18n-aria-label="chrome.effectsPreview" data-i18n-tooltip="chrome.effectsPreview"><span class="ui-label" data-i18n="chrome.effects">Effects</span></button>
++                <button type="button" class="ui-button stage-toggle" data-variant="ghost" data-size="sm" id="vfx-preview" data-workspaces="animate draw" data-preview-mode="always" aria-haspopup="menu" aria-expanded="false" aria-label="Effects preview" data-tooltip="Effects preview" data-icon="fx" data-i18n-aria-label="chrome.effectsPreview" data-i18n-tooltip="chrome.effectsPreview"><span class="ui-label" data-i18n="chrome.effects">Effects</span><span class="stage-effects-chevron" data-icon="chevron-down"></span></button>
+                 <button type="button" class="ui-button stage-toggle" data-variant="ghost" data-size="sm" data-action="builder-static-handles" data-workspaces="rig" aria-pressed="true" aria-label="Static handles" data-tooltip="Static handles" data-icon="pin" hidden data-i18n-aria-label="chrome.staticHandles" data-i18n-tooltip="chrome.staticHandles"><span class="ui-label" data-i18n="chrome.handles">Handles</span></button>
+                 <button type="button" class="ui-button stage-toggle" data-variant="ghost" data-size="sm" data-action="builder-highlight" data-workspaces="rig" aria-pressed="false" aria-label="Highlight part" data-tooltip="Highlight part" data-icon="highlight" hidden data-i18n-aria-label="chrome.highlightPart" data-i18n-tooltip="chrome.highlightPart"><span class="ui-label" data-i18n="chrome.highlight">Highlight</span></button>
+                 <button type="button" class="ui-icon-button" data-action="builder-canvas-color" data-quiet data-workspaces="rig" aria-label="Construction background" data-tooltip="Construction background" data-icon="palette" hidden data-i18n-aria-label="chrome.constructionBackground" data-i18n-tooltip="chrome.constructionBackground"></button>
+--- a/src/shell/stage-head.mjs	
++++ b/src/shell/stage-head.mjs	
+@@ -163,7 +163,7 @@
+    * Writes what the header shows (compare-first: an unchanged header writes
+    * nothing). `view` is {mode ('animate' | 'draw' | 'rig'), size ("960 × 540"),
+    * background ({css, label}), session ({done, name, icon}) or null, and the
+-   * view toggles' states: handles, motionPaths, grid, vfx, staticHandles,
++   * view toggles' states: handles, motionPaths, grid, vfxPreviewMode, staticHandles,
+    * highlight}.
+    */
+   function update(state) {
+@@ -191,7 +191,8 @@
+     toggle(interfaceText("stageHead.handlesButton"), state.handles);
+     toggle(interfaceText("stageHead.pathsButton"), state.motionPaths);
+     toggle('#canvas-guides-button', state.grid);
+-    toggle(interfaceText("stageHead.vfxPreview"), state.vfx);
++    const effects = end.querySelector(interfaceText("stageHead.vfxPreview"));
++    if (effects) setAttr(effects, 'data-preview-mode', state.vfxPreviewMode ?? 'always');
+     toggle(interfaceText("stageHead.dataActionBuilderStaticHandles"), state.staticHandles);
+     toggle(interfaceText("stageHead.dataActionBuilderHighlight"), state.highlight);
+     toggle(interfaceText("stageHead.dataActionToggleIsolate"), state.isolate);
+--- a/src/styles/legacy/37-vfx.css	
++++ b/src/styles/legacy/37-vfx.css	
+@@ -1,5 +1,5 @@
+ /* The VFX panel, its catalogue and the Visible keys menu are drawn by features/vfx.css; these rules still need legacy's !important or predate it. */
+ #vfx-panel[hidden],#inspector[hidden]{display:none!important}
+-#vfx-preview[aria-pressed=false]{opacity:.45}#vfx-preview[aria-pressed=true]{color:var(--theme-action,#0d99ff)}
++#vfx-preview[data-preview-mode=always]{color:var(--theme-action,#0d99ff)}
+ .vfx-channel-menu [hidden]{display:none!important}
+ .vfx-aim-picking{cursor:crosshair!important}
+--- a/src/styles/components/stage-head.css	
++++ b/src/styles/components/stage-head.css	
+@@ -94,8 +94,9 @@
+ 
+   /* The zoom value and its chevron: the value opens the zoom menu; tabular so it never jitters. */
+   .ui-button.stage-zoom { --_px: var(--space-1-5); gap: var(--space-0-5); min-inline-size: 52px; font-variant-numeric: tabular-nums; }
+-  .stage-zoom-chevron { display: inline-grid; color: var(--text-3); }
+-  .stage-zoom-chevron > svg { inline-size: var(--icon-xs); block-size: var(--icon-xs); }
++  .stage-zoom-chevron, .stage-effects-chevron { display: inline-grid; color: var(--text-3); }
++  .stage-zoom-chevron > svg, .stage-effects-chevron > svg { inline-size: var(--icon-xs); block-size: var(--icon-xs); }
++  .ui-button#vfx-preview { gap: var(--space-0-5); }
+ 
+   /* A pick mode's own controls while it lasts (the chain's and the polygon's count, Finish and Cancel). */
+   .stage-mode-controls {
+--- a/src/app.mjs	
++++ b/src/app.mjs	
+@@ -322,7 +322,7 @@
+   applyRange: false,
+   scrubbing: false,
+   cameraGuides: true,
+-  vfxEnabled: true,
++  vfxPreviewMode: 'always',
+   motionPaths: false,
+   hoverPathPoint: null,
+ };
+@@ -469,7 +469,7 @@
+     background: sceneBackground(),
+     session: session === "movieclip" ? { done: "movieclip-done", name: scopes.map((scope) => scope.name).join(" › ") }
+       : session === "camera" ? { done: "camera-done", nameKey: "layers.camera" } : null,
+-    handles: state.handles, motionPaths: state.motionPaths, grid: Boolean(state.settings.canvasGrid), vfx: state.vfxEnabled,
++    handles: state.handles, motionPaths: state.motionPaths, grid: Boolean(state.settings.canvasGrid), vfxPreviewMode: state.vfxPreviewMode,
+     staticHandles: state.settings.builderShowStaticHandles !== false, highlight: Boolean(state.settings.builderHighlightSegment),
+     isolate: Boolean(state.isolateMode),
+   });
+@@ -618,7 +618,8 @@
+   prepare: (ticks, playhead) => { syncPlayback(); void playback.prepareRange(ticks, {playhead}).catch(error => { if (error.name !== "AbortError") fail(error); }); },
+ });
+ /** Whether steering the playhead shows prepared frames (from a press that starts a run, `first`, only where its exact frame is far dearer: FIRST_STEP_MS). The prepared frames have the scene's background: Build's canvas colour keeps the editing scrub. */
+-const scrubDear = ({first = false} = {}) => seekCosts.dear(editor.report, first ? FIRST_STEP_MS : undefined) && builderBackgroundColor(state.settings, state) === undefined;
++// Prepared frames use the playback effects policy; a playback-only scrub needs the editing draw.
++const scrubDear = ({first = false} = {}) => state.vfxPreviewMode !== 'playback' && seekCosts.dear(editor.report, first ? FIRST_STEP_MS : undefined) && builderBackgroundColor(state.settings, state) === undefined;
+ function scrubStarted({steps = false} = {}) {
+   // Decided once for the drag (or a run of frame steps). A selected layer's figures are found in the frame of the tick it ends on.
+   if (scrubDear()) { scrubPreview.begin(editor.tick, {steps}); editor.holdSheetFollow(true); }
+@@ -1066,7 +1067,7 @@
+   return shot;
+ }
+ function previewPacket() {
+-  if (!state.previewing || state.scrubbing) return null;
++  if (!state.previewing || state.scrubbing || state.vfxPreviewMode === 'playback') return null;
+   const packet = playback.has(editor.tick) ? playback.get(editor.tick) : null;
+   return packet && packet.cameraEnabled !== false ? packet : null;
+ }
+@@ -1652,7 +1653,7 @@
+       const source = drawingPreview ? null : editor._shown?.source(Boolean(motionDisplay())) ?? null;
+       editingDrawn = state.renderer.render({
+         tick: editor.tick,
+-        vfxEnabled: state.vfxEnabled,
++        vfxEnabled: state.vfxPreviewMode === 'always',
+         report: drawingPreview?.report??editor.report,
+         documentReport: editor.report,
+         // The frame as poses is read only by a draw that does not take it from the session. The preview's frame is one object for the
+@@ -4035,6 +4036,29 @@
+     run: () => { drawing.settings[variants.setting] = value; setTool(variants.tool); drawing.onUI(); drawing.onRender(); },
+   };}), anchor, { label: variants.label, placement: "right-start" });
+ }
++function showEffectsPreviewMenu(anchor) {
++  const modes = [
++    ['always', 'chrome.effectsPreviewAlways'],
++    ['playback', 'chrome.effectsPreviewPlaybackOnly'],
++    ['off', 'chrome.effectsPreviewOff'],
++  ];
++  const labelKey = 'chrome.effectsPreview';
++  return showCommandMenu(modes.map(([mode, key]) => ({
++    label: interfaceText(key), labelKey: key, radio: true, checked: state.vfxPreviewMode === mode,
++    run: () => {
++      const previous = state.vfxPreviewMode;
++      if (mode === previous) return;
++      if (scrubPreview.active) scrubEnded();
++      state.vfxPreviewMode = mode;
++      if ((previous === 'off') !== (mode === 'off')) {
++        playback.setVfxEnabled(mode !== 'off');
++        state.playbackPacket = null;
++      }
++      syncStageHead();
++      requestRender();
++    },
++  })), anchor, {label: interfaceText(labelKey), labelKey});
++}
+ function showZoomMenu(anchor) {
+   showCommandMenu(
+     [
+@@ -6031,9 +6055,9 @@
+   window.styk.vfx=vfxInspector;
+   // The timeline's VFX rows follow the VFX panel's visibility, which the shell owns.
+   shell.define({id:'vfx',root:()=>$('vfx-panel'),onVisibility:visible=>{editor._vfxTimelineVisible=visible;editor._emit('vfx-selection');vfxInspector.panelVisible(visible);}});
+-  vfxGizmos=new VfxGizmos({canvas:overlay,inspector:vfxInspector,editor,pickNativeHandle:event=>pick(worldPoint(event)),getOptions:()=>({report:editor.report,frame:currentFrame({shot:true}),geometry:state.playing?null:editor.geometry,view:state.view,cameraEnabled:state.playing||state.previewing,playing:state.playing,vfxEnabled:state.vfxEnabled,resources}),onChange:()=>{queueUI();requestRender();},onError:fail});
++  vfxGizmos=new VfxGizmos({canvas:overlay,inspector:vfxInspector,editor,pickNativeHandle:event=>pick(worldPoint(event)),getOptions:()=>({report:editor.report,frame:currentFrame({shot:true}),geometry:state.playing?null:editor.geometry,view:state.view,cameraEnabled:state.playing||state.previewing,playing:state.playing,vfxEnabled:state.vfxPreviewMode!=='off',resources}),onChange:()=>{queueUI();requestRender();},onError:fail});
+   window.styk.vfxGizmos=vfxGizmos;
+-  $('vfx-preview').addEventListener('click',()=>{finishCurrentEdit();pause();state.vfxEnabled=!state.vfxEnabled;playback.setVfxEnabled(state.vfxEnabled);state.playbackPacket=null;syncStageHead();requestRender();queueUI();});
++  $('vfx-preview').addEventListener('click', event => showEffectsPreviewMenu(event.currentTarget));
+   assetLibrary = new AssetLibrary($("asset-list"), {
+     onAdd: (id) => {
+       pause();
+--- a/docs/VFX.md	
++++ b/docs/VFX.md	
+@@ -1,5 +1,11 @@
+ # Effects and connected figures
+ 
++The stage toolbar’s **Effects** menu controls preview visibility. **Always**
++(the default) shows active effects while editing, scrubbing, and playing.
++**Only during playback** hides effects at rest but still lets you adjust their
++handles. **Off** hides the preview and its handles. These choices do not change
++the project or its exports.
++
+ Effect scratch surfaces share a 16,777,216-pixel budget and a maximum 4096-pixel edge (or the device limit). Preview raster resolution includes nested effect padding, so large halos cannot exceed that budget while the final artwork fits it. Regions that outgrow the GPU budget do not fail: they render through the software executor over lazily painted sources. During tiled export the filtered region each output pixel needs — the artwork's world rect intersected with the output, plus the effect halo — is tile-invariant, so it is filtered once and every tile composites its slice from a bounded per-context cache. Without a shared region, lazy tiles render with overlap for neighboring samples and a stable full-object origin for spatial filters, compositing only each tile's output core. Export parameters and authored effects are preserved; only a filtered region larger than the 128-megapixel software bound fails explicitly. GPU camera targets are checked before texture allocation.
+ 
+ In the VFX inspector, choose **Whole figure** to apply one shared effect stack
+--- a/tests/stage-chrome.browser.mjs	
++++ b/tests/stage-chrome.browser.mjs	
+@@ -255,10 +255,20 @@
+       assert.equal(await page.getAttribute(selector, 'aria-pressed'), String(!state), `${selector} after a click`);
+       await page.click(selector);
+     }
+-    await page.click('#vfx-preview');
+-    assert.equal(await page.getAttribute('#vfx-preview', 'aria-pressed'), 'false');
+-    await page.click('#vfx-preview');
+-    assert.equal(await page.getAttribute('#vfx-preview', 'aria-pressed'), 'true');
++    const effects = page.locator('#vfx-preview');
++    assert.equal(await effects.getAttribute('data-preview-mode'), 'always');
++    for (const [label, mode] of [['Only during playback', 'playback'], ['Off', 'off'], ['Always', 'always']]) {
++      await effects.click();
++      assert.equal(await effects.getAttribute('aria-expanded'), 'true');
++      const option = page.getByRole('menuitemradio', {name: label, exact: true});
++      assert.equal(await option.getAttribute('aria-checked'), 'false');
++      await option.click();
++      assert.equal(await effects.getAttribute('data-preview-mode'), mode);
++      assert.equal(await effects.getAttribute('aria-expanded'), 'false');
++    }
++    await effects.press('Enter');
++    assert.equal(await page.getByRole('menuitemradio', {name: 'Always', exact: true}).getAttribute('aria-checked'), 'true');
++    await page.keyboard.press('Escape');
+     // Build: Static handles, Highlight part and the construction background (Isolate joint left the header in 4b12926d and the rail in 8200cf0f; it is a menu row now); Animate's Joints and Motion paths step aside.
+     await page.evaluate(() => styk.editor.select(1, -1));
+     await workspace('rig');

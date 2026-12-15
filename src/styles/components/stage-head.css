@@ -94,8 +94,9 @@
 
   /* The zoom value and its chevron: the value opens the zoom menu; tabular so it never jitters. */
   .ui-button.stage-zoom { --_px: var(--space-1-5); gap: var(--space-0-5); min-inline-size: 52px; font-variant-numeric: tabular-nums; }
-  .stage-zoom-chevron { display: inline-grid; color: var(--text-3); }
-  .stage-zoom-chevron > svg { inline-size: var(--icon-xs); block-size: var(--icon-xs); }
+  .stage-zoom-chevron, .stage-effects-chevron { display: inline-grid; color: var(--text-3); }
+  .stage-zoom-chevron > svg, .stage-effects-chevron > svg { inline-size: var(--icon-xs); block-size: var(--icon-xs); }
+  .ui-button#vfx-preview { gap: var(--space-0-5); }
 
   /* A pick mode's own controls while it lasts (the chain's and the polygon's count, Finish and Cancel). */
   .stage-mode-controls {

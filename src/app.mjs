@@ -322,7 +322,7 @@ const state = {
   applyRange: false,
   scrubbing: false,
   cameraGuides: true,
-  vfxEnabled: true,
+  vfxPreviewMode: 'always',
   motionPaths: false,
   hoverPathPoint: null,
 };
@@ -469,7 +469,7 @@ function syncStageHead() {
     background: sceneBackground(),
     session: session === "movieclip" ? { done: "movieclip-done", name: scopes.map((scope) => scope.name).join(" › ") }
       : session === "camera" ? { done: "camera-done", nameKey: "layers.camera" } : null,
-    handles: state.handles, motionPaths: state.motionPaths, grid: Boolean(state.settings.canvasGrid), vfx: state.vfxEnabled,
+    handles: state.handles, motionPaths: state.motionPaths, grid: Boolean(state.settings.canvasGrid), vfxPreviewMode: state.vfxPreviewMode,
     staticHandles: state.settings.builderShowStaticHandles !== false, highlight: Boolean(state.settings.builderHighlightSegment),
     isolate: Boolean(state.isolateMode),
   });
@@ -618,7 +618,8 @@ const scrubPreview = createScrubPreview({
   prepare: (ticks, playhead) => { syncPlayback(); void playback.prepareRange(ticks, {playhead}).catch(error => { if (error.name !== "AbortError") fail(error); }); },
 });
 /** Whether steering the playhead shows prepared frames (from a press that starts a run, `first`, only where its exact frame is far dearer: FIRST_STEP_MS). The prepared frames have the scene's background: Build's canvas colour keeps the editing scrub. */
-const scrubDear = ({first = false} = {}) => seekCosts.dear(editor.report, first ? FIRST_STEP_MS : undefined) && builderBackgroundColor(state.settings, state) === undefined;
+// Prepared frames use the playback effects policy; a playback-only scrub needs the editing draw.
+const scrubDear = ({first = false} = {}) => state.vfxPreviewMode !== 'playback' && seekCosts.dear(editor.report, first ? FIRST_STEP_MS : undefined) && builderBackgroundColor(state.settings, state) === undefined;
 function scrubStarted({steps = false} = {}) {
   // Decided once for the drag (or a run of frame steps). A selected layer's figures are found in the frame of the tick it ends on.
   if (scrubDear()) { scrubPreview.begin(editor.tick, {steps}); editor.holdSheetFollow(true); }
@@ -1066,7 +1067,7 @@ function shotThrough(frame) {
   return shot;
 }
 function previewPacket() {
-  if (!state.previewing || state.scrubbing) return null;
+  if (!state.previewing || state.scrubbing || state.vfxPreviewMode === 'playback') return null;
   const packet = playback.has(editor.tick) ? playback.get(editor.tick) : null;
   return packet && packet.cameraEnabled !== false ? packet : null;
 }
@@ -1652,7 +1653,7 @@ function loop(now) {
       const source = drawingPreview ? null : editor._shown?.source(Boolean(motionDisplay())) ?? null;
       editingDrawn = state.renderer.render({
         tick: editor.tick,
-        vfxEnabled: state.vfxEnabled,
+        vfxEnabled: state.vfxPreviewMode === 'always',
         report: drawingPreview?.report??editor.report,
         documentReport: editor.report,
         // The frame as poses is read only by a draw that does not take it from the session. The preview's frame is one object for the
@@ -4035,6 +4036,29 @@ function showRailMenu(kind, anchor) {
     run: () => { drawing.settings[variants.setting] = value; setTool(variants.tool); drawing.onUI(); drawing.onRender(); },
   };}), anchor, { label: variants.label, placement: "right-start" });
 }
+function showEffectsPreviewMenu(anchor) {
+  const modes = [
+    ['always', 'chrome.effectsPreviewAlways'],
+    ['playback', 'chrome.effectsPreviewPlaybackOnly'],
+    ['off', 'chrome.effectsPreviewOff'],
+  ];
+  const labelKey = 'chrome.effectsPreview';
+  return showCommandMenu(modes.map(([mode, key]) => ({
+    label: interfaceText(key), labelKey: key, radio: true, checked: state.vfxPreviewMode === mode,
+    run: () => {
+      const previous = state.vfxPreviewMode;
+      if (mode === previous) return;
+      if (scrubPreview.active) scrubEnded();
+      state.vfxPreviewMode = mode;
+      if ((previous === 'off') !== (mode === 'off')) {
+        playback.setVfxEnabled(mode !== 'off');
+        state.playbackPacket = null;
+      }
+      syncStageHead();
+      requestRender();
+    },
+  })), anchor, {label: interfaceText(labelKey), labelKey});
+}
 function showZoomMenu(anchor) {
   showCommandMenu(
     [
@@ -6031,9 +6055,9 @@ async function init() {
   window.styk.vfx=vfxInspector;
   // The timeline's VFX rows follow the VFX panel's visibility, which the shell owns.
   shell.define({id:'vfx',root:()=>$('vfx-panel'),onVisibility:visible=>{editor._vfxTimelineVisible=visible;editor._emit('vfx-selection');vfxInspector.panelVisible(visible);}});
-  vfxGizmos=new VfxGizmos({canvas:overlay,inspector:vfxInspector,editor,pickNativeHandle:event=>pick(worldPoint(event)),getOptions:()=>({report:editor.report,frame:currentFrame({shot:true}),geometry:state.playing?null:editor.geometry,view:state.view,cameraEnabled:state.playing||state.previewing,playing:state.playing,vfxEnabled:state.vfxEnabled,resources}),onChange:()=>{queueUI();requestRender();},onError:fail});
+  vfxGizmos=new VfxGizmos({canvas:overlay,inspector:vfxInspector,editor,pickNativeHandle:event=>pick(worldPoint(event)),getOptions:()=>({report:editor.report,frame:currentFrame({shot:true}),geometry:state.playing?null:editor.geometry,view:state.view,cameraEnabled:state.playing||state.previewing,playing:state.playing,vfxEnabled:state.vfxPreviewMode!=='off',resources}),onChange:()=>{queueUI();requestRender();},onError:fail});
   window.styk.vfxGizmos=vfxGizmos;
-  $('vfx-preview').addEventListener('click',()=>{finishCurrentEdit();pause();state.vfxEnabled=!state.vfxEnabled;playback.setVfxEnabled(state.vfxEnabled);state.playbackPacket=null;syncStageHead();requestRender();queueUI();});
+  $('vfx-preview').addEventListener('click', event => showEffectsPreviewMenu(event.currentTarget));
   assetLibrary = new AssetLibrary($("asset-list"), {
     onAdd: (id) => {
       pause();
